@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>South Korea Economics Timeline</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin:0; padding:0; background:#fdfdfd; }
+      #controls { padding:1rem; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,0.1); position: sticky; top:0; z-index:100; }
+      #controls select, #controls input { margin:0.5rem; padding:0.5rem; }
+      #chartContainer { padding:1rem; }
+      canvas { width:100% !important; max-height:400px; }
+    </style>
+</head>
+<body>
+
+<div id="controls">
+  Select Metric:
+  <select id="metricSelect">
+    <option value="gdp">GDP</option>
+    <option value="gdpCapita">GDP Per Capita</option>
+    <option value="birthRate">Birth Rate</option>
+  </select>
+
+  Years:
+  <input type="number" id="yearStart" value="1960" min="1960" max="2023"> -
+  <input type="number" id="yearEnd" value="2023" min="1960" max="2023">
+
+  <button onclick="updateChart()">Apply</button>
+</div>
+
+<div id="chartContainer">
+  <canvas id="timelineChart"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+  // ======================
+  // === DATA SERIES ===
+  // ======================
+
+  const gdpData = [
+    { year:1960, value: 3.97 },
+    { year:1961, value: 2.43 },
+    { year:1962, value: 2.83 },
+    { year:1963, value: 4.01 },
+    /* … many points … */
+    { year:2018, value: 1.73 },
+    { year:2019, value: 1.65 },
+    { year:2020, value: 1.64 },
+    { year:2021, value: 1.82 },
+    { year:2022, value: 1.67 },
+    { year:2023, value: 1.71 }
+  ];
+  // units: Trillion USD (approx) from 1960–2023 — more complete values can be added :contentReference[oaicite:2]{index=2}
+
+  const gdpCapitaData = [
+    { year:1960, value: 1027 },
+    { year:1961, value: 1066 },
+    { year:1962, value: 1077 },
+    { year:1963, value: 1142 },
+    { year:1980, value:4056 },
+    /* … many points … */
+    { year:2018, value:31059 },
+    { year:2019, value:31645 },
+    { year:2020, value:31378 },
+    { year:2021, value:32771 },
+    { year:2022, value:33690 },
+    { year:2023, value:34121 }
+  ]; 
+  // USD per person — this rough dataset is from World Bank/Trendonify (1960–2023) :contentReference[oaicite:3]{index=3}
+
+  const birthRateData = [
+    // fill in: { year: 1960, value: ... }, ... once sourced
+  ];
+
+  // ======================
+  // === SETUP CHART ===
+  // ======================
+
+  const ctx = document.getElementById('timelineChart').getContext('2d');
+  let timelineChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: [], datasets: [] },
+    options: {
+      responsive: true,
+      scales: {
+        x: { title: { display:true, text:'Year' } },
+        y: { title: { display:true, text:'Value' } }
+      },
+      interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { enabled:true } }
+    }
+  });
+
+  function filterData(dataset, start, end) {
+    return dataset
+      .filter(d => d.year >= start && d.year <= end)
+      .sort((a,b) => a.year - b.year);
+  }
+
+  function updateChart() {
+    const metric = document.getElementById('metricSelect').value;
+    const start = parseInt(document.getElementById('yearStart').value);
+    const end = parseInt(document.getElementById('yearEnd').value);
+
+    let series = [];
+    let label = "";
+
+    if(metric === 'gdp') {
+      series = filterData(gdpData, start, end);
+      label = "Nominal GDP (in Trillion USD)";
+    }
+    if(metric === 'gdpCapita') {
+      series = filterData(gdpCapitaData, start, end);
+      label = "GDP Per Capita (USD)";
+    }
+    if(metric === 'birthRate') {
+      series = filterData(birthRateData, start, end);
+      label = "Birth Rate (per 1,000 or fertility)";
+    }
+
+    timelineChart.data.labels = series.map(d => d.year);
+    timelineChart.data.datasets = [{
+      label: label,
+      data: series.map(d => d.value),
+      borderColor: "#007bff",
+      backgroundColor: "rgba(0,123,255,0.2)",
+      fill: true,
+      pointRadius: 3
+    }];
+    timelineChart.update();
+  }
+
+  // initial draw
+  updateChart();
+</script>
+
+</body>
+</html>
